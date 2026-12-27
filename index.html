@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bayline COI — Subcontractor &amp; Vendor COI Expiration Watchdog</title>
+  <meta name="description" content="Bayline COI is a browser workspace that watches subcontractor and vendor certificate-of-insurance expirations at 30, 14, and 7 days. Try the live sample roster with no signup.">
+  <link rel="canonical" href="https://baylinecoi.pages.dev/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,640&family=Schibsted+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #f3efe6;
+      --paper-2: #e7e0d2;
+      --card: #fbf8f2;
+      --ink: #1a2420;
+      --muted: #4e5a54;
+      --line: #d5ccbc;
+      --pine: #1b3a34;
+      --pine-2: #244840;
+      --copper: #9a4524;
+      --copper-2: #c4623a;
+      --expired: #8d2b2b;
+      --expired-bg: #f6e4df;
+      --d7: #8a3e12;
+      --d7-bg: #f8e6d4;
+      --d14: #7a5410;
+      --d14-bg: #f6edd2;
+      --d30: #6a5420;
+      --d30-bg: #f3eedd;
+      --ok: #1d5c3e;
+      --ok-bg: #e1efe6;
+      --missing: #3d4a62;
+      --missing-bg: #e6e8ef;
+      --focus: #0b5fff;
+      --shadow: 0 1px 0 rgba(26,36,32,.04), 0 12px 32px rgba(26,36,32,.06);
+      --radius: 10px;
+      --sans: "Schibsted Grotesk", "Segoe UI", sans-serif;
+      --serif: "Fraunces", Georgia, serif;
+      --mono: "IBM Plex Mono", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.5;
+    }
+    img { max-width: 100%; }
+    a { color: var(--pine); }
+    .skip {
+      position: absolute; left: 12px; top: -40px;
+      background: var(--ink); color: #fff; padding: 8px 12px; z-index: 20;
+    }
+    .skip:focus { top: 12px; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .wrap { width: min(1180px, calc(100% - 32px)); margin: 0 auto; }
+    header.top {
+      background: var(--pine);
+      color: #f6f1e7;
+      border-bottom: 3px solid var(--copper-2);
+    }
+    .top-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; min-height: 68px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+    .mark {
+      width: 34px; height: 34px; border: 1.5px solid #e7c2ae;
+      display: grid; place-items: center; font-family: var(--serif); font-size: 18px;
+      background: #16312c;
+    }
+    .brand strong { font-family: var(--serif); font-weight: 640; font-size: 1.25rem; letter-spacing: -0.02em; }
+    .brand span { display: block; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: #d5cbbd; }
+    nav.primary { display: flex; gap: 18px; align-items: center; }
+    nav.primary a { color: #f6f1e7; text-decoration: none; font-size: 0.95rem; }
+    nav.primary a:hover { text-decoration: underline; }
+    .btn {
+      appearance: none; border: 1px solid transparent; border-radius: 8px;
+      font: inherit; font-weight: 600; cursor: pointer;
+      padding: 10px 14px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 44px;
+    }
+    .btn-copper { background: var(--copper); color: #fff; }
+    .btn-copper:hover { background: #7e371c; }
+    .btn-ghost { background: transparent; color: inherit; border-color: currentColor; }
+    .btn-ink { background: var(--ink); color: #fbf8f2; }
+    .btn-line { background: var(--card); color: var(--ink); border-color: #b9ae9c; }
+    .btn-small { min-height: 38px; padding: 6px 10px; font-size: 0.9rem; }
+    .hero { padding: 42px 0 18px; }
+    .hero-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 36px; align-items: end; }
+    .kicker {
+      font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--copper); margin: 0 0 10px;
+    }
+    h1 {
+      font-family: var(--serif); font-weight: 560; font-size: clamp(2.2rem, 4.4vw, 3.7rem);
+      line-height: 1.02; letter-spacing: -0.03em; margin: 0 0 14px;
+    }
+    .lede { font-size: 1.12rem; color: #2c3833; max-width: 40rem; margin: 0 0 18px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .hero-note { margin: 12px 0 0; color: var(--muted); font-size: 0.92rem; }
+    .proof {
+      background: var(--pine); color: #f4efe6; padding: 18px 18px 16px; border-radius: 2px;
+      box-shadow: var(--shadow);
+    }
+    .proof h2 { font-family: var(--serif); font-size: 1.25rem; margin: 0 0 8px; font-weight: 560; }
+    .proof ol { margin: 0; padding-left: 18px; }
+    .proof li { margin: 6px 0; }
+    .sample-banner {
+      margin: 18px 0 0; background: #fff8ea; border: 1px solid #e0c48a; border-left: 5px solid #b5812a;
+      padding: 10px 14px; display: flex; justify-content: space-between; gap: 12px; align-items: center;
+    }
+    .sample-banner strong { font-weight: 700; }
+    #workspace { padding: 18px 0 28px; }
+    .workspace-shell {
+      background: var(--card); border: 1px solid var(--line); border-radius: 4px; box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .ws-bar {
+      display: flex; justify-content: space-between; gap: 12px; align-items: center;
+      padding: 12px 16px; background: #f7f3ea; border-bottom: 1px solid var(--line);
+    }
+    .ws-bar h2 { margin: 0; font-size: 1.05rem; font-family: var(--serif); font-weight: 640; }
+    .ws-meta { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); }
+    .radar {
+      display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: 1px solid var(--line);
+    }
+    .radar button {
+      appearance: none; border: 0; border-right: 1px solid var(--line); background: transparent;
+      text-align: left; padding: 14px 14px 12px; cursor: pointer; font: inherit; color: inherit; min-height: 92px;
+    }
+    .radar button:last-child { border-right: 0; }
+    .radar button[aria-pressed="true"] { background: #efe6d6; box-shadow: inset 0 -3px 0 var(--copper); }
+    .radar .n { font-family: var(--serif); font-size: 1.8rem; line-height: 1; display: block; }
+    .radar .lbl { display: block; margin-top: 6px; font-size: 0.86rem; color: var(--muted); }
+    .exposure {
+      display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 10px 16px; border-bottom: 1px solid var(--line);
+      font-size: 0.92rem; background: #fcfaf6;
+    }
+    .exposure b { font-family: var(--mono); font-weight: 500; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; align-items: center;
+      border-bottom: 1px solid var(--line);
+    }
+    .toolbar label { font-size: 0.85rem; color: var(--muted); }
+    input[type="search"], input[type="text"], input[type="email"], input[type="date"], input[type="number"], select, textarea {
+      font: inherit; color: var(--ink); background: #fff; border: 1px solid #b9ae9c; border-radius: 6px;
+      padding: 8px 10px; min-height: 42px;
+    }
+    input[type="search"] { min-width: min(240px, 100%); }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(280px, .8fr); }
+    .table-wrap { overflow: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.94rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; background: #f7f3ea; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: #f6f1e6; }
+    tbody tr[aria-selected="true"] { background: #efe6d6; }
+    .vendor-name { font-weight: 650; }
+    .sub { color: var(--muted); font-size: 0.82rem; }
+    .mono { font-family: var(--mono); font-size: 0.82rem; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; border-radius: 999px;
+      padding: 2px 8px; font-size: 0.78rem; font-weight: 650; white-space: nowrap;
+    }
+    .badge::before { content: ""; width: 7px; height: 7px; border-radius: 1px; background: currentColor; }
+    .st-expired { color: var(--expired); background: var(--expired-bg); }
+    .st-d7 { color: var(--d7); background: var(--d7-bg); }
+    .st-d14 { color: var(--d14); background: var(--d14-bg); }
+    .st-d30 { color: var(--d30); background: var(--d30-bg); }
+    .st-ok { color: var(--ok); background: var(--ok-bg); }
+    .st-missing { color: var(--missing); background: var(--missing-bg); }
+    .detail { border-left: 1px solid var(--line); padding: 16px; background: #fdfbf7; }
+    .detail h3 { margin: 0 0 4px; font-family: var(--serif); font-size: 1.35rem; font-weight: 640; }
+    .policy-list { list-style: none; padding: 0; margin: 12px 0; }
+    .policy-list li { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+    .tone { display: flex; gap: 6px; margin: 8px 0; }
+    .tone button[aria-pressed="true"] { background: var(--pine); color: #fff; border-color: var(--pine); }
+    textarea { width: 100%; min-height: 180px; resize: vertical; font-size: 0.92rem; }
+    .detail-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .cards { display: none; }
+    .empty { padding: 28px 16px; color: var(--muted); }
+    section.band { padding: 36px 0; }
+    h2.sec { font-family: var(--serif); font-weight: 560; font-size: clamp(1.7rem, 3vw, 2.3rem); margin: 0 0 8px; letter-spacing: -0.02em; }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; }
+    .step { border-top: 3px solid var(--pine); padding-top: 10px; }
+    .step h3 { margin: 0 0 6px; font-size: 1.05rem; }
+    .pricing { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; }
+    .plan { background: var(--card); border: 1px solid var(--line); padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+    .plan.featured { border-color: var(--pine); box-shadow: inset 0 4px 0 var(--copper); }
+    .plan h3 { margin: 0; font-family: var(--serif); font-size: 1.4rem; }
+    .price { font-family: var(--serif); font-size: 2rem; margin: 0; }
+    .price small { font-family: var(--sans); font-size: 0.95rem; color: var(--muted); }
+    .plan ul { margin: 0; padding-left: 18px; flex: 1; }
+    .plan li { margin: 4px 0; }
+    dialog {
+      border: 1px solid var(--line); border-radius: 8px; padding: 0; width: min(560px, calc(100% - 24px));
+      background: var(--card); color: var(--ink);
+    }
+    dialog::backdrop { background: rgba(20, 28, 25, .55); }
+    .dlg { padding: 18px; }
+    .dlg h2 { margin: 0 0 8px; font-family: var(--serif); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-grid label, .stack label { display: flex; flex-direction: column; gap: 4px; font-size: 0.88rem; font-weight: 600; }
+    .full { grid-column: 1 / -1; }
+    .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .hint { color: var(--muted); font-size: 0.88rem; }
+    footer { background: var(--pine); color: #e7e0d4; padding: 28px 0 36px; margin-top: 20px; }
+    footer a { color: #f6f1e7; }
+    footer p { margin: 0 0 8px; max-width: 70rem; }
+    .toast {
+      position: fixed; right: 16px; bottom: 16px; background: var(--ink); color: #fff;
+      padding: 10px 14px; border-radius: 8px; display: none; z-index: 30;
+    }
+    .toast.show { display: block; }
+    #print-packet { display: none; }
+    @media (max-width: 900px) {
+      .hero-grid, .layout, .steps, .pricing { grid-template-columns: 1fr; }
+      .detail { border-left: 0; border-top: 1px solid var(--line); }
+      .radar { grid-template-columns: repeat(2, 1fr); }
+      .radar button { border-bottom: 1px solid var(--line); }
+      nav.primary a.hide-sm { display: none; }
+    }
+    @media (max-width: 680px) {
+      .table-wrap { display: none; }
+      .cards { display: grid; gap: 8px; padding: 10px; }
+      .vcard { border: 1px solid var(--line); background: #fff; padding: 12px; text-align: left; width: 100%; font: inherit; color: inherit; }
+      .vcard[aria-selected="true"] { border-color: var(--copper); background: #f8f1e4; }
+      .form-grid { grid-template-columns: 1fr; }
+      .sample-banner { flex-direction: column; align-items: flex-start; }
+      .top-inner { flex-wrap: wrap; padding: 10px 0; }
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #print-packet, #print-packet * { visibility: visible; }
+      #print-packet { display: block; position: absolute; left: 0; top: 0; width: 100%; padding: 24px; }
+      header, footer, .toast { display: none !important; }
+    }
+
+    .hero { padding: 26px 0 8px; }
+    h1 { font-size: clamp(2rem, 3.6vw, 3.15rem); }
+    .next-stack { display: flex; flex-direction: column; gap: 1px; }
+    .next-stack .when { color: var(--muted); }
+    #email-subject, #email-body { width: 100%; }
+    .detail { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow: auto; }
+    .radar { grid-template-columns: repeat(6, 1fr); }
+    .policy-list li { align-items: center; }
+    .policy-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    @media (max-width: 900px) {
+      .radar { grid-template-columns: repeat(3, 1fr); }
+      .detail { position: static; max-height: none; }
+    }
+    @media (max-width: 680px) {
+      .top-inner { flex-wrap: nowrap; }
+      nav.primary { gap: 10px; }
+      .radar { grid-template-columns: repeat(2, 1fr); }
+      .hero { padding-top: 18px; }
+    }
+
+    .badge { white-space: nowrap; }
+    #email-subject { width: 100%; display: block; }
+    .radar-help { margin: 0; padding: 8px 16px 0; color: var(--muted); font-size: 0.84rem; }
+    @media (max-width: 680px) {
+      .brand strong { font-size: 1.05rem; white-space: nowrap; }
+      .brand span span { display: none; }
+      .brand > span:last-child { display: flex; flex-direction: column; }
+      nav.primary a:not(.btn) { font-size: 0.82rem; white-space: nowrap; }
+      nav.primary .btn { white-space: nowrap; padding: 8px 10px; }
+      .proof { display: none; }
+      .sample-banner .btn { white-space: nowrap; }
+    #reset-sample { white-space: nowrap; }
+      h1 { font-size: 2.05rem; }
+    }
+
+    @media (max-width: 680px) {
+      .nav-cta { display: none; }
+      nav.primary { margin-left: auto; }
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 16px 10px; }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#workspace">Skip to live workspace</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="#top" id="top">
+        <span class="mark" aria-hidden="true">B</span>
+        <span><strong>Bayline COI</strong><span>Expiration watchdog</span></span>
+      </a>
+      <nav class="primary" aria-label="Primary">
+        <a href="#workspace">Live workspace</a>
+        <a class="hide-sm" href="#how">How it works</a>
+        <a href="#pricing">Pricing</a>
+        <a class="btn btn-copper btn-small nav-cta" href="#workspace">Try the demo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="kicker">For general contractors, property managers, and brokers</p>
+          <h1>See which certificates lapse before the crew, tenant, or load does.</h1>
+          <p class="lede">Bayline COI keeps a vendor roster on a 30 / 14 / 7-day expiration radar, drafts the renewal chase, and prints an audit packet. Open the workspace below — no account, no install.</p>
+          <div class="hero-actions">
+            <a class="btn btn-copper" href="#workspace">Open the live workspace</a>
+            <a class="btn btn-line" href="#pricing">Compare Pro and Team</a>
+          </div>
+          <p class="hero-note">The roster stays in this browser. Nothing you type is uploaded to Bayline.</p>
+        </div>
+        <aside class="proof" aria-label="What the workspace does">
+          <h2>Built for the monthly certificate chase</h2>
+          <ol>
+            <li>Flag expired, 7-day, 14-day, and 30-day certificates across GL, workers’ comp, auto, and umbrella.</li>
+            <li>Add a vendor or import a CSV, then keep the roster in this browser.</li>
+            <li>Generate a polite, firm, or final renewal email and export the compliance packet.</li>
+          </ol>
+        </aside>
+      </div>
+    </section>
+
+    <section id="workspace" aria-labelledby="ws-title">
+      <div class="wrap">
+        <div class="sample-banner" id="sample-banner" role="status">
+          <div><strong>Sample demo data.</strong> These 12 vendors are fictional construction and property-management records so you can click through the radar. Replace them with your own roster anytime.</div>
+          <button class="btn btn-line btn-small" type="button" id="reset-sample">Restore sample roster</button>
+        </div>
+        <div class="workspace-shell">
+          <div class="ws-bar">
+            <h2 id="ws-title">Live interactive workspace</h2>
+            <div class="ws-meta" id="asof"></div>
+          </div>
+          <div class="radar" role="group" aria-label="Expiration radar filters">
+            <button type="button" data-filter="all" aria-pressed="true"><span class="n" id="c-all">0</span><span class="lbl">All vendors</span></button>
+            <button type="button" data-filter="expired" aria-pressed="false"><span class="n" id="c-expired">0</span><span class="lbl">Expired</span></button>
+            <button type="button" data-filter="d7" aria-pressed="false"><span class="n" id="c-d7">0</span><span class="lbl">7-day window</span></button>
+            <button type="button" data-filter="d14" aria-pressed="false"><span class="n" id="c-d14">0</span><span class="lbl">Through 14 days</span></button>
+            <button type="button" data-filter="d30" aria-pressed="false"><span class="n" id="c-d30">0</span><span class="lbl">Through 30 days</span></button>
+            <button type="button" data-filter="ok" aria-pressed="false"><span class="n" id="c-ok">0</span><span class="lbl">Compliant</span></button>
+          </div>
+          <div class="exposure" id="exposure"></div>
+          <p class="radar-help">Through 14 days includes the 7-day window. Through 30 days includes both earlier windows. Status is the most urgent of GL, workers’ comp, auto, and umbrella.</p>
+          <div class="toolbar">
+            <label for="search">Search</label>
+            <input id="search" type="search" placeholder="Vendor, trade, or project" autocomplete="off">
+            <button class="btn btn-ink btn-small" type="button" id="add-vendor">Add vendor</button>
+            <button class="btn btn-line btn-small" type="button" id="import-csv">Import CSV</button>
+            <button class="btn btn-line btn-small" type="button" id="export-csv">Export CSV</button>
+            <button class="btn btn-line btn-small" type="button" id="export-pdf">Print / save PDF packet</button>
+            <button class="btn btn-line btn-small" type="button" id="download-template">CSV template</button>
+          </div>
+          <div class="layout">
+            <div>
+              <div class="table-wrap">
+                <table>
+                  <caption class="sub" style="text-align:left;padding:8px 12px;">Select a vendor to draft a renewal reminder.</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Vendor</th>
+                      <th scope="col">Project</th>
+                      <th scope="col">Next expiration</th>
+                      <th scope="col">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rows"></tbody>
+                </table>
+              </div>
+              <div class="cards" id="cards" aria-label="Vendor cards"></div>
+              <p class="empty" id="empty" hidden>No vendors match this filter.</p>
+            </div>
+            <aside class="detail" id="detail" aria-live="polite">
+              <p class="hint">Select a vendor to see policy dates and draft a renewal email.</p>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="how">
+      <div class="wrap">
+        <p class="kicker">Operating rhythm</p>
+        <h2 class="sec">A monthly watch, not a one-time calculator.</h2>
+        <p class="lede">Certificates expire on their own calendar. The useful habit is a short review before the 30-day mark, a firmer chase inside 7 days, and a packet you can hand to an auditor or owner.</p>
+        <div class="steps">
+          <article class="step"><h3>1. Load the roster</h3><p>Start from the sample, add vendors one at a time, or import a CSV. The list is saved in this browser’s local storage.</p></article>
+          <article class="step"><h3>2. Work the radar</h3><p>Filter expired certificates and the 7, 14, and 30-day windows. The exposure line counts vendors that need a chase and the sample contract value sitting behind them.</p></article>
+          <article class="step"><h3>3. Chase and file</h3><p>Copy a renewal email or open it in your mail app, then export CSV or print the compliance packet.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="pricing">
+      <div class="wrap">
+        <p class="kicker">Plans</p>
+        <h2 class="sec">Try the workspace free. Subscribe when the roster is yours to run every month.</h2>
+        <div class="pricing">
+          <article class="plan">
+            <h3>Free demo</h3>
+            <p class="price">$0</p>
+            <ul>
+              <li>Full interactive workspace in this browser</li>
+              <li>Sample 12-vendor roster, add vendor, and CSV import</li>
+              <li>Renewal email drafts, CSV export, and printable packet</li>
+              <li>No signup</li>
+            </ul>
+            <a class="btn btn-line" href="#workspace">Use the free workspace</a>
+          </article>
+          <article class="plan featured">
+            <h3>Pro</h3>
+            <p class="price">$39 <small>/ month</small></p>
+            <ul>
+              <li>Unlimited vendor roster templates</li>
+              <li>Renewal email sequences</li>
+              <li>Audit-pack SOPs</li>
+              <li>Priority updates</li>
+            </ul>
+            <a class="btn btn-copper" id="pro-link" href="https://whop.com/checkout/plan_fEBcpnUZPihU8">Subscribe to Pro — $39/month</a>
+          </article>
+          <article class="plan">
+            <h3>Team</h3>
+            <p class="price">$79 <small>/ month</small></p>
+            <ul>
+              <li>Everything in Pro</li>
+              <li>Multi-project compliance templates</li>
+              <li>Custom audit checklists</li>
+              <li>Onboarding support</li>
+            </ul>
+            <a class="btn btn-ink" id="team-link" href="https://whop.com/checkout/plan_pDXm1LJexlIo8">Subscribe to Team — $79/month</a>
+          </article>
+        </div>
+        <p class="hint">Checkout is hosted by Whop. Prices shown are the monthly subscription amounts.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p><strong>Bayline COI</strong> — subcontractor and vendor certificate-of-insurance expiration watchdog.</p>
+      <p>Your roster, policy dates, and exports stay in your browser; page views use cookieless Cloudflare Web Analytics and Google Fonts.</p>
+      <p>Informational operations aid only. Not legal advice, not insurance advice, and not an insurance broker. Bayline COI does not verify coverage with a carrier and does not decide whether a certificate satisfies a contract. Confirm requirements with the certificate holder, carrier, or qualified advisor.</p>
+      <p><a href="https://github.com/bkeiffer/bayline-coi">Source on GitHub</a> · MIT License</p>
+    </div>
+  </footer>
+
+  <dialog id="vendor-dialog" aria-labelledby="vendor-dialog-title">
+    <form method="dialog" class="dlg" id="vendor-form">
+      <h2 id="vendor-dialog-title">Add vendor</h2>
+      <div class="form-grid">
+        <label class="full">Vendor name <input name="vendor" required maxlength="80"></label>
+        <label>Trade <input name="trade" maxlength="60"></label>
+        <label>Project <input name="project" maxlength="80"></label>
+        <label>Contact name <input name="contact" maxlength="80"></label>
+        <label>Contact email <input name="email" type="email" maxlength="120"></label>
+        <label>GL expiration <input name="gl" type="date"></label>
+        <label>Workers’ comp expiration <input name="wc" type="date"></label>
+        <label>Auto expiration <input name="auto" type="date"></label>
+        <label>Umbrella expiration <input name="umbrella" type="date"></label>
+        <label class="full">Contract value on file (optional) <input name="value" type="number" min="0" step="1"></label>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn-line" value="cancel">Cancel</button>
+        <button class="btn btn-copper" value="save" id="save-vendor">Save vendor</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="import-dialog" aria-labelledby="import-title">
+    <form method="dialog" class="dlg" id="import-form">
+      <h2 id="import-title">Import vendor CSV</h2>
+      <p class="hint">Columns: vendor, trade, contact, email, project, gl, wc, auto, umbrella, value. Dates as YYYY-MM-DD.</p>
+      <label class="stack">CSV file <input id="csv-file" type="file" accept=".csv,text/csv"></label>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:600;"><input id="replace-roster" type="checkbox"> Replace the current roster instead of adding to it</label>
+      <p class="hint" id="import-status" role="status"></p>
+      <div class="dlg-actions">
+        <button class="btn btn-line" value="cancel">Close</button>
+        <button class="btn btn-copper" value="import" id="do-import">Import</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="print-packet" aria-hidden="true"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (function () {
+    const KEY = "bayline-coi-roster-v1";
+    const POLICIES = [
+      ["gl", "General liability"],
+      ["wc", "Workers’ comp"],
+      ["auto", "Auto"],
+      ["umbrella", "Umbrella"]
+    ];
+    const SAMPLE = [
+      { vendor: "Red Mesa Concrete", trade: "Concrete", contact: "Hector Alvarez", email: "hector@redmesa.example", project: "Harbor Court TI", gl: -6, wc: 40, auto: 55, umbrella: 80, value: 186000 },
+      { vendor: "Cactus Crane & Rigging", trade: "Crane", contact: "Hank Duran", email: "hank@cactuscrane.example", project: "Harbor Court TI", gl: 48, wc: 3, auto: 22, umbrella: 60, value: 94000 },
+      { vendor: "Sonoran Steel Erectors", trade: "Steel", contact: "Dale Kim", email: "dale@sonoransteel.example", project: "Mesa Yard Building C", gl: 35, wc: 28, auto: 6, umbrella: 44, value: 240000 },
+      { vendor: "Ironwood Drywall", trade: "Drywall", contact: "Luis Ortega", email: "luis@ironwood.example", project: "Mesa Yard Building C", gl: 12, wc: 50, auto: 33, umbrella: 70, value: 72000 },
+      { vendor: "Mesa Verde Masonry", trade: "Masonry", contact: "Sofia Nguyen", email: "sofia@mesaverde.example", project: "Linden Property Portfolio", gl: 64, wc: 41, auto: 38, umbrella: 13, value: 51000 },
+      { vendor: "Peachtree Glass", trade: "Glazing", contact: "Amina Brooks", email: "hello@peachtree.example", project: "Linden Property Portfolio", gl: 80, wc: 21, auto: 46, umbrella: 90, value: 43000 },
+      { vendor: "Trailhead Flooring", trade: "Flooring", contact: "Marcus Hale", email: "marcus@trailhead.example", project: "Harbor Court TI", gl: 55, wc: 62, auto: 27, umbrella: 75, value: 38000 },
+      { vendor: "Saguaro Fire Protection", trade: "Fire protection", contact: "Kim Alvarez", email: "kim@saguaro.example", project: "Mesa Yard Building C", gl: 48, wc: 66, auto: 52, umbrella: 110, value: 125000 },
+      { vendor: "Basin Mechanical", trade: "HVAC", contact: "Owen Pratt", email: "owen@basin.example", project: "Linden Property Portfolio", gl: 70, wc: 84, auto: 73, umbrella: 120, value: 160000 },
+      { vendor: "Granite Door & Hardware", trade: "Doors", contact: "Pete Nolan", email: "pete@granite.example", project: "Harbor Court TI", gl: 95, wc: 88, auto: 102, umbrella: 140, value: 29000 },
+      { vendor: "Canyon Glass", trade: "Storefront", contact: "Renee Cho", email: "renee@canyon.example", project: "Linden Property Portfolio", gl: 18, wc: -2, auto: 25, umbrella: 40, value: 67000 },
+      { vendor: "Ocotillo Insulation", trade: "Insulation", contact: "Sam Patel", email: "sam@ocotillo.example", project: "Mesa Yard Building C", gl: 5, wc: 19, auto: 31, umbrella: 58, value: 34000 }
+    ];
+
+    const state = { vendors: [], filter: "all", query: "", selected: null, tone: "polite", sample: true, editing: null };
+
+    function today() {
+      const d = new Date();
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+    function iso(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return y + "-" + m + "-" + day;
+    }
+    function addDays(n) {
+      const d = today();
+      d.setDate(d.getDate() + n);
+      return iso(d);
+    }
+    function parseDate(s) {
+      if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+      const [y, m, d] = s.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+      return dt;
+    }
+    function daysUntil(s) {
+      const dt = parseDate(s);
+      if (!dt) return null;
+      return Math.round((dt - today()) / 86400000);
+    }
+    function uid() {
+      return "v" + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+    }
+    function sampleRoster() {
+      return SAMPLE.map(function (row) {
+        return {
+          id: uid(),
+          vendor: row.vendor,
+          trade: row.trade,
+          contact: row.contact,
+          email: row.email,
+          project: row.project,
+          gl: addDays(row.gl),
+          wc: addDays(row.wc),
+          auto: addDays(row.auto),
+          umbrella: addDays(row.umbrella),
+          value: row.value,
+          sample: true
+        };
+      });
+    }
+    function policyStatus(days) {
+      if (days === null) return "missing";
+      if (days < 0) return "expired";
+      if (days <= 7) return "d7";
+      if (days <= 14) return "d14";
+      if (days <= 30) return "d30";
+      return "ok";
+    }
+    const RANK = { expired: 0, d7: 1, d14: 2, d30: 3, missing: 4, ok: 5 };
+    function vendorEval(v) {
+      const parts = POLICIES.map(function (p) {
+        const days = daysUntil(v[p[0]]);
+        return { key: p[0], label: p[1], date: v[p[0]] || "", days: days, status: policyStatus(days) };
+      });
+      let worst = "ok";
+      parts.forEach(function (p) {
+        if (RANK[p.status] < RANK[worst]) worst = p.status;
+      });
+      const dated = parts.filter(function (p) { return p.days !== null; }).sort(function (a, b) { return a.days - b.days; });
+      return { parts: parts, status: worst, next: dated[0] || null };
+    }
+    function statusLabel(st) {
+      return ({
+        expired: "Expired",
+        d7: "Expiring <7d",
+        d14: "Expiring <14d",
+        d30: "Expiring <30d",
+        ok: "Compliant",
+        missing: "Date missing"
+      })[st] || st;
+    }
+    function money(n) {
+      const x = Number(n);
+      if (!isFinite(x) || x <= 0) return "$0";
+      return x.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+    }
+    function escapeHtml(s) {
+      return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+        return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
+      });
+    }
+    function save() {
+      localStorage.setItem(KEY, JSON.stringify({ sample: state.sample, vendors: state.vendors }));
+    }
+    function load() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+        if (!data || !Array.isArray(data.vendors)) return false;
+        state.vendors = data.vendors;
+        state.sample = !!data.sample;
+        return true;
+      } catch (e) { return false; }
+    }
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(function () { el.classList.remove("show"); }, 2400);
+    }
+    function matchesFilter(ev) {
+      if (state.filter === "all") return true;
+      if (state.filter === "d14") return ev.status === "d7" || ev.status === "d14";
+      if (state.filter === "d30") return ev.status === "d7" || ev.status === "d14" || ev.status === "d30";
+      return ev.status === state.filter;
+    }
+    function visible() {
+      const q = state.query.trim().toLowerCase();
+      return state.vendors.map(function (v) { return { v: v, ev: vendorEval(v) }; })
+        .filter(function (row) {
+          if (!matchesFilter(row.ev)) return false;
+          if (!q) return true;
+          return [row.v.vendor, row.v.trade, row.v.project, row.v.contact].join(" ").toLowerCase().indexOf(q) !== -1;
+        })
+        .sort(function (a, b) {
+          const r = RANK[a.ev.status] - RANK[b.ev.status];
+          if (r) return r;
+          const ad = a.ev.next ? a.ev.next.days : 9999;
+          const bd = b.ev.next ? b.ev.next.days : 9999;
+          return ad - bd;
+        });
+    }
+    function counts() {
+      const c = { all: state.vendors.length, expired: 0, d7: 0, d14: 0, d30: 0, ok: 0, missing: 0 };
+      state.vendors.forEach(function (v) {
+        const st = vendorEval(v).status;
+        if (st === "expired") c.expired++;
+        if (st === "d7") c.d7++;
+        if (st === "d7" || st === "d14") c.d14++;
+        if (st === "d7" || st === "d14" || st === "d30") c.d30++;
+        if (st === "ok") c.ok++;
+        if (st === "missing") c.missing++;
+      });
+      return c;
+    }
+    function renderBanner() {
+      const b = document.getElementById("sample-banner");
+      if (state.sample) {
+        b.hidden = false;
+      } else {
+        b.hidden = false;
+        b.querySelector("div").innerHTML = "<strong>Your roster.</strong> Saved in this browser only. Restore the fictional sample anytime.";
+      }
+    }
+    function renderCounts() {
+      const c = counts();
+      document.getElementById("c-all").textContent = c.all;
+      document.getElementById("c-expired").textContent = c.expired;
+      document.getElementById("c-d7").textContent = c.d7;
+      document.getElementById("c-d14").textContent = c.d14;
+      document.getElementById("c-d30").textContent = c.d30;
+      document.getElementById("c-ok").textContent = c.ok;
+      let exposureValue = 0;
+      let action = 0;
+      state.vendors.forEach(function (v) {
+        const st = vendorEval(v).status;
+        if (st !== "ok") {
+          action++;
+          exposureValue += Number(v.value) || 0;
+        }
+      });
+      document.getElementById("exposure").innerHTML =
+        "<span>Needs attention: <b>" + action + "</b> vendors</span>" +
+        "<span>Compliant: <b>" + c.ok + "</b></span>" +
+        "<span>Contract value on file behind non-compliant or soon-expiring vendors: <b>" + money(exposureValue) + "</b></span>" +
+        "<span>Illustrative exposure only — not a fine, premium, or coverage determination.</span>";
+      document.getElementById("asof").textContent = "As of " + iso(today()) + " · " + state.vendors.length + " vendors";
+    }
+    function nextText(ev) {
+      if (!ev.next) return "No dates";
+      const d = ev.next.days;
+      const when = d < 0 ? Math.abs(d) + "d ago" : d === 0 ? "today" : "in " + d + "d";
+      return '<span class="next-stack"><span>' + escapeHtml(ev.next.label) + '</span><span class="mono">' + escapeHtml(ev.next.date) + '</span><span class="when">' + escapeHtml(when) + '</span></span>';
+    }
+    function renderRows() {
+      const rows = visible();
+      const tb = document.getElementById("rows");
+      const cards = document.getElementById("cards");
+      tb.innerHTML = rows.map(function (row) {
+        const sel = state.selected === row.v.id;
+        return '<tr data-id="' + escapeHtml(row.v.id) + '" tabindex="0" aria-selected="' + sel + '">' +
+          '<td><div class="vendor-name">' + escapeHtml(row.v.vendor) + '</div><div class="sub">' + escapeHtml(row.v.trade || "—") + (row.v.sample ? " · sample" : "") + "</div></td>" +
+          "<td>" + escapeHtml(row.v.project || "—") + "</td>" +
+          '<td>' + nextText(row.ev) + "</td>" +
+          '<td><span class="badge st-' + row.ev.status + '">' + statusLabel(row.ev.status) + "</span></td></tr>";
+      }).join("");
+      cards.innerHTML = rows.map(function (row) {
+        const sel = state.selected === row.v.id;
+        return '<button type="button" class="vcard" data-id="' + escapeHtml(row.v.id) + '" aria-selected="' + sel + '">' +
+          '<div class="vendor-name">' + escapeHtml(row.v.vendor) + "</div>" +
+          '<div class="sub">' + escapeHtml(row.v.project || "—") + "</div>" +
+          '<div>' + nextText(row.ev) + "</div>" +
+          '<div style="margin-top:6px"><span class="badge st-' + row.ev.status + '">' + statusLabel(row.ev.status) + "</span></div></button>";
+      }).join("");
+      document.getElementById("empty").hidden = rows.length !== 0;
+    }
+    function draft(v, tone) {
+      const ev = vendorEval(v);
+      const issues = ev.parts.filter(function (p) { return p.status !== "ok"; });
+      const lines = issues.map(function (p) {
+        if (p.status === "missing") return "- " + p.label + ": expiration date missing from our file";
+        if (p.days < 0) return "- " + p.label + ": expired " + p.date + " (" + Math.abs(p.days) + " days ago)";
+        return "- " + p.label + ": expires " + p.date + " (" + p.days + " days)";
+      });
+      const who = v.contact ? v.contact : "there";
+      const project = v.project ? v.project : "our project";
+      let subject, body;
+      if (tone === "firm") {
+        subject = "Action needed: updated COI for " + v.vendor + " — " + project;
+        body = "Hello " + who + ",\n\nOur certificate file for " + v.vendor + " on " + project + " is not current. Please send an updated certificate of insurance covering:\n\n" + (lines.join("\n") || "- current certificates on file") + "\n\nPlease send the renewal before the next scheduled work or payment review. If a renewal is already issued, reply with the certificate and we will update the file.\n\nThank you,\nCompliance desk";
+      } else if (tone === "final") {
+        subject = "Final reminder: COI renewal required for " + v.vendor;
+        body = "Hello " + who + ",\n\nThis is a final reminder that the certificate of insurance on file for " + v.vendor + " (" + project + ") needs an update:\n\n" + (lines.join("\n") || "- current certificates on file") + "\n\nPlease send the renewed certificate today. Until the file is current, we may need to hold scheduling or payment review under our vendor requirements.\n\nThank you,\nCompliance desk";
+      } else {
+        subject = "Courtesy reminder: COI renewal for " + v.vendor;
+        body = "Hello " + who + ",\n\nA quick reminder that one or more certificates of insurance we have on file for " + v.vendor + " (" + project + ") are expired or coming due:\n\n" + (lines.join("\n") || "- please confirm current certificates") + "\n\nWhen convenient, please send the updated certificate so we can keep your vendor file current.\n\nThank you,\nCompliance desk";
+      }
+      return { subject: subject, body: body, email: v.email || "" };
+    }
+    function renderDetail() {
+      const box = document.getElementById("detail");
+      const v = state.vendors.find(function (x) { return x.id === state.selected; });
+      if (!v) {
+        box.innerHTML = '<p class="hint">Select a vendor to see policy dates and draft a renewal email.</p>';
+        return;
+      }
+      const ev = vendorEval(v);
+      const d = draft(v, state.tone);
+      box.innerHTML =
+        "<h3>" + escapeHtml(v.vendor) + "</h3>" +
+        '<p class="sub">' + escapeHtml(v.trade || "") + " · " + escapeHtml(v.project || "No project") + "</p>" +
+        '<p><span class="badge st-' + ev.status + '">' + statusLabel(ev.status) + "</span></p>" +
+        '<ul class="policy-list">' + ev.parts.map(function (p) {
+          return "<li><span>" + escapeHtml(p.label) + '</span><span class="policy-meta"><span class="mono">' + escapeHtml(p.date || "—") + '</span><span class="badge st-' + p.status + '">' + statusLabel(p.status) + "</span></span></li>";
+        }).join("") + "</ul>" +
+        "<p class=\"sub\">Contact: " + escapeHtml(v.contact || "—") + " · " + escapeHtml(v.email || "no email") + "</p>" +
+        "<p><strong>Renewal reminder</strong></p>" +
+        '<div class="tone" role="group" aria-label="Email tone">' +
+          '<button type="button" class="btn btn-line btn-small" data-tone="polite" aria-pressed="' + (state.tone === "polite") + '">Polite</button>' +
+          '<button type="button" class="btn btn-line btn-small" data-tone="firm" aria-pressed="' + (state.tone === "firm") + '">Firm</button>' +
+          '<button type="button" class="btn btn-line btn-small" data-tone="final" aria-pressed="' + (state.tone === "final") + '">Final</button>' +
+        "</div>" +
+        '<label class="sub" for="email-subject">Subject</label>' +
+        '<input id="email-subject" type="text" value="' + escapeHtml(d.subject) + '">' +
+        '<label class="sub" for="email-body">Message</label>' +
+        '<textarea id="email-body">' + escapeHtml(d.body) + "</textarea>" +
+        '<div class="detail-actions">' +
+          '<button type="button" class="btn btn-ink btn-small" id="copy-email">Copy email</button>' +
+          '<a class="btn btn-copper btn-small" id="mailto-email" href="#">Open in mail app</a>' +
+          '<button type="button" class="btn btn-line btn-small" id="edit-vendor">Edit vendor</button>' +
+          '<button type="button" class="btn btn-line btn-small" id="delete-vendor">Remove vendor</button>' +
+        "</div>";
+      const mail = document.getElementById("mailto-email");
+      function mailtoHref() {
+        const subj = document.getElementById("email-subject").value;
+        const body = document.getElementById("email-body").value;
+        return "mailto:" + encodeURIComponent(d.email) + "?subject=" + encodeURIComponent(subj) + "&body=" + encodeURIComponent(body);
+      }
+      mail.setAttribute("href", mailtoHref());
+      mail.addEventListener("click", function () { mail.setAttribute("href", mailtoHref()); });
+    }
+    function render() {
+      renderBanner();
+      renderCounts();
+      renderRows();
+      renderDetail();
+      document.querySelectorAll(".radar button").forEach(function (btn) {
+        btn.setAttribute("aria-pressed", btn.getAttribute("data-filter") === state.filter ? "true" : "false");
+      });
+    }
+    function selectVendor(id) {
+      state.selected = id;
+      render();
+    }
+    function csvEscape(s) {
+      const v = String(s == null ? "" : s);
+      if (/[",\n]/.test(v)) return '"' + v.replace(/"/g, '""') + '"';
+      return v;
+    }
+    function toCsv(list) {
+      const header = ["vendor","trade","contact","email","project","gl","wc","auto","umbrella","value","status"];
+      const lines = [header.join(",")];
+      list.forEach(function (v) {
+        const ev = vendorEval(v);
+        lines.push([v.vendor, v.trade, v.contact, v.email, v.project, v.gl, v.wc, v.auto, v.umbrella, v.value || "", statusLabel(ev.status)].map(csvEscape).join(","));
+      });
+      return lines.join("\n");
+    }
+    function download(name, text, type) {
+      const blob = new Blob([text], { type: type || "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 500);
+    }
+    function parseCsv(text) {
+      const rows = [];
+      let row = [], cell = "", q = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (q) {
+          if (c === '"') {
+            if (text[i + 1] === '"') { cell += '"'; i++; }
+            else q = false;
+          } else cell += c;
+        } else if (c === '"') q = true;
+        else if (c === ",") { row.push(cell); cell = ""; }
+        else if (c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+        else if (c !== "\r") cell += c;
+      }
+      if (cell.length || row.length) { row.push(cell); rows.push(row); }
+      return rows.filter(function (r) { return r.some(function (x) { return String(x).trim() !== ""; }); });
+    }
+    function importRows(text, replace) {
+      const rows = parseCsv(text);
+      if (!rows.length) throw new Error("The file is empty.");
+      const header = rows[0].map(function (h) { return h.trim().toLowerCase(); });
+      const idx = function (name) { return header.indexOf(name); };
+      if (idx("vendor") === -1) throw new Error("CSV needs a vendor column.");
+      const out = [];
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        const get = function (name) { const j = idx(name); return j === -1 ? "" : String(r[j] || "").trim(); };
+        const vendor = get("vendor");
+        if (!vendor) continue;
+        out.push({
+          id: uid(),
+          vendor: vendor,
+          trade: get("trade"),
+          contact: get("contact") || get("contact_name"),
+          email: get("email") || get("contact_email"),
+          project: get("project"),
+          gl: get("gl") || get("gl_expires"),
+          wc: get("wc") || get("wc_expires"),
+          auto: get("auto") || get("auto_expires"),
+          umbrella: get("umbrella") || get("umbrella_expires"),
+          value: Number(get("value") || get("contract_value")) || 0,
+          sample: false
+        });
+      }
+      if (!out.length) throw new Error("No vendor rows found.");
+      state.vendors = replace ? out : state.vendors.concat(out);
+      state.sample = false;
+      state.selected = out[0].id;
+      save();
+      render();
+      return out.length;
+    }
+    function packetHtml() {
+      const c = counts();
+      const rows = state.vendors.map(function (v) { return { v: v, ev: vendorEval(v) }; })
+        .sort(function (a, b) { return RANK[a.ev.status] - RANK[b.ev.status]; });
+      return "<h1>Bayline COI compliance packet</h1>" +
+        "<p>Prepared " + iso(today()) + ". " + (state.sample ? "SAMPLE DEMO DATA — fictional vendors." : "Roster exported from this browser.") + "</p>" +
+        "<p>Vendors: " + c.all + " · Expired: " + c.expired + " · Within 7 days: " + c.d7 + " · Within 14 days: " + c.d14 + " · Within 30 days: " + c.d30 + " · Compliant: " + c.ok + "</p>" +
+        "<table border=\"1\" cellpadding=\"6\" cellspacing=\"0\" style=\"border-collapse:collapse;width:100%;font-family:sans-serif;font-size:12px\"><thead><tr><th>Vendor</th><th>Project</th><th>GL</th><th>WC</th><th>Auto</th><th>Umbrella</th><th>Status</th></tr></thead><tbody>" +
+        rows.map(function (row) {
+          return "<tr><td>" + escapeHtml(row.v.vendor) + "</td><td>" + escapeHtml(row.v.project || "") + "</td><td>" + escapeHtml(row.v.gl || "") + "</td><td>" + escapeHtml(row.v.wc || "") + "</td><td>" + escapeHtml(row.v.auto || "") + "</td><td>" + escapeHtml(row.v.umbrella || "") + "</td><td>" + statusLabel(row.ev.status) + "</td></tr>";
+        }).join("") +
+        "</tbody></table>" +
+        "<p>Informational summary only. Not legal advice, not insurance advice, and not a carrier verification.</p>";
+    }
+
+    document.querySelector(".radar").addEventListener("click", function (e) {
+      const btn = e.target.closest("button[data-filter]");
+      if (!btn) return;
+      state.filter = btn.getAttribute("data-filter");
+      render();
+    });
+    document.getElementById("search").addEventListener("input", function (e) {
+      state.query = e.target.value;
+      renderRows();
+    });
+    document.getElementById("rows").addEventListener("click", function (e) {
+      const tr = e.target.closest("tr[data-id]");
+      if (tr) selectVendor(tr.getAttribute("data-id"));
+    });
+    document.getElementById("rows").addEventListener("keydown", function (e) {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const tr = e.target.closest("tr[data-id]");
+      if (!tr) return;
+      e.preventDefault();
+      selectVendor(tr.getAttribute("data-id"));
+    });
+    document.getElementById("cards").addEventListener("click", function (e) {
+      const card = e.target.closest("[data-id]");
+      if (card) selectVendor(card.getAttribute("data-id"));
+    });
+    document.getElementById("detail").addEventListener("click", function (e) {
+      const tone = e.target.closest("[data-tone]");
+      if (tone) { state.tone = tone.getAttribute("data-tone"); renderDetail(); return; }
+      if (e.target.id === "copy-email") {
+        const subj = document.getElementById("email-subject").value;
+        const body = document.getElementById("email-body").value;
+        const text = "Subject: " + subj + "\n\n" + body;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { toast("Renewal email copied"); }).catch(function () { toast("Copy failed — select the text and copy manually"); });
+        } else toast("Copy is not available in this browser");
+      }
+      if (e.target.id === "edit-vendor") {
+        const v = state.vendors.find(function (x) { return x.id === state.selected; });
+        if (!v) return;
+        state.editing = v.id;
+        const f = document.getElementById("vendor-form");
+        f.vendor.value = v.vendor || "";
+        f.trade.value = v.trade || "";
+        f.project.value = v.project || "";
+        f.contact.value = v.contact || "";
+        f.email.value = v.email || "";
+        f.gl.value = v.gl || "";
+        f.wc.value = v.wc || "";
+        f.auto.value = v.auto || "";
+        f.umbrella.value = v.umbrella || "";
+        f.value.value = v.value || "";
+        document.getElementById("vendor-dialog-title").textContent = "Edit vendor";
+        document.getElementById("vendor-dialog").showModal();
+        return;
+      }
+      if (e.target.id === "delete-vendor") {
+        const v = state.vendors.find(function (x) { return x.id === state.selected; });
+        if (!v) return;
+        if (!confirm("Remove " + v.vendor + " from this browser roster?")) return;
+        state.vendors = state.vendors.filter(function (x) { return x.id !== v.id; });
+        state.selected = state.vendors[0] ? state.vendors[0].id : null;
+        state.sample = state.vendors.length ? state.sample && state.vendors.every(function (x) { return x.sample; }) : false;
+        save();
+        render();
+        toast("Vendor removed");
+      }
+    });
+    document.getElementById("add-vendor").addEventListener("click", function () {
+      state.editing = null;
+      document.getElementById("vendor-dialog-title").textContent = "Add vendor";
+      document.getElementById("vendor-form").reset();
+      document.getElementById("vendor-dialog").showModal();
+    });
+    document.getElementById("vendor-form").addEventListener("submit", function (e) {
+      const submitter = e.submitter;
+      if (!submitter || submitter.value !== "save") return;
+      const f = e.target;
+      if (!f.vendor.value.trim()) { e.preventDefault(); return; }
+      if (state.editing) {
+        const cur = state.vendors.find(function (x) { return x.id === state.editing; });
+        if (cur) {
+          cur.vendor = f.vendor.value.trim();
+          cur.trade = f.trade.value.trim();
+          cur.project = f.project.value.trim();
+          cur.contact = f.contact.value.trim();
+          cur.email = f.email.value.trim();
+          cur.gl = f.gl.value;
+          cur.wc = f.wc.value;
+          cur.auto = f.auto.value;
+          cur.umbrella = f.umbrella.value;
+          cur.value = Number(f.value.value) || 0;
+          cur.sample = false;
+          state.selected = cur.id;
+          state.sample = false;
+          state.editing = null;
+          save();
+          render();
+          toast("Vendor updated");
+          return;
+        }
+      }
+      const v = {
+        id: uid(),
+        vendor: f.vendor.value.trim(),
+        trade: f.trade.value.trim(),
+        project: f.project.value.trim(),
+        contact: f.contact.value.trim(),
+        email: f.email.value.trim(),
+        gl: f.gl.value,
+        wc: f.wc.value,
+        auto: f.auto.value,
+        umbrella: f.umbrella.value,
+        value: Number(f.value.value) || 0,
+        sample: false
+      };
+      state.vendors.push(v);
+      state.sample = false;
+      state.selected = v.id;
+      save();
+      render();
+      toast("Vendor added and saved in this browser");
+    });
+    document.getElementById("import-csv").addEventListener("click", function () {
+      document.getElementById("import-status").textContent = "";
+      document.getElementById("import-dialog").showModal();
+    });
+    document.getElementById("import-form").addEventListener("submit", function (e) {
+      const submitter = e.submitter;
+      if (!submitter || submitter.value !== "import") return;
+      e.preventDefault();
+      const file = document.getElementById("csv-file").files[0];
+      if (!file) { document.getElementById("import-status").textContent = "Choose a CSV file first."; return; }
+      const replace = document.getElementById("replace-roster").checked;
+      const reader = new FileReader();
+      reader.onload = function () {
+        try {
+          const n = importRows(String(reader.result || ""), replace);
+          document.getElementById("import-dialog").close();
+          toast(n + " vendors imported");
+        } catch (err) {
+          document.getElementById("import-status").textContent = err.message || "Could not import that file.";
+        }
+      };
+      reader.readAsText(file);
+    });
+    document.getElementById("export-csv").addEventListener("click", function () {
+      download("bayline-coi-compliance-" + iso(today()) + ".csv", toCsv(state.vendors));
+      toast("CSV export downloaded");
+    });
+    document.getElementById("download-template").addEventListener("click", function () {
+      download("bayline-coi-import-template.csv", "vendor,trade,contact,email,project,gl,wc,auto,umbrella,value\nExample Electric,Electrical,Jordan Lee,jordan@example.com,Harbor Court TI,2027-03-01,2027-02-15,2027-04-01,2027-06-01,50000\n");
+    });
+    document.getElementById("export-pdf").addEventListener("click", function () {
+      document.getElementById("print-packet").innerHTML = packetHtml();
+      window.print();
+    });
+    document.getElementById("reset-sample").addEventListener("click", function () {
+      if (!state.sample && !confirm("Replace the current roster with the fictional sample data?")) return;
+      state.vendors = sampleRoster();
+      state.sample = true;
+      state.selected = state.vendors[0].id;
+      state.filter = "all";
+      save();
+      render();
+      toast("Sample roster restored");
+    });
+
+    if (!load()) {
+      state.vendors = sampleRoster();
+      state.sample = true;
+      save();
+    }
+    if (!state.selected && state.vendors[0]) state.selected = state.vendors[0].id;
+    render();
+  })();
+  </script>
+</body>
+</html>
